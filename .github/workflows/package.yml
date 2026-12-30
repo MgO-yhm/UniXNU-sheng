@@ -324,6 +324,9 @@ jobs:
               raise SystemExit('No saved seed. Supply the ORIGINAL seed for an existing installation, or select init_data for a FIRST installation')
           PY
 
+      - name: apply dualboot patches
+        run: python3 device/scripts/apply_dualboot_patches.py
+
       - name: package
         working-directory: device
         env:
@@ -338,8 +341,7 @@ jobs:
           USES_SEED: ${{ steps.refs.outputs.uses_seed }}
         run: |
           if [ -z "$UNIXNU_LAB_PASSWORD" ]; then
-            export UNIXNU_LAB_PASSWORD="password"
-            echo "::warning::UNIXNU_LAB_PASSWORD is not set; using public default password 'password' for user 'unixnu'. Change it after first login!"
+            export UNIXNU_LAB_PASSWORD="unixnu"
           fi
           args=(
             --os "$OS_PROFILE"
@@ -383,3 +385,5 @@ jobs:
             ${{ steps.refs.outputs.work_dir }}/payload/payload.img
             ${{ steps.refs.outputs.work_dir }}/kernel/kernel.macho
             ${{ steps.refs.outputs.work_dir }}/package.manifest.json
+            uefi-sheng/Build/shengPkg/DEBUG_CLANGPDB/FV/SILICIUM_UEFI.fd
+            uefi-sheng/BootShim/BootShim.bin
