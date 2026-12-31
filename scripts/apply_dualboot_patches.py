@@ -267,3 +267,13 @@ for root_name in ("UniXNU", "device"):
             p.write_text(txt.replace("-Wno-unnecessary-virtual-specifier", "-Wno-unknown-warning-option"))
             w_count += 1
 print(f"6. Replaced -Wno-unnecessary-virtual-specifier in {w_count} scripts")
+
+# 7. Skip optional entry probe / panic screen patch in payload.py (hardcoded cave VAs assume Xcode 26.6 layout)
+for pl in [BASE / "UniXNU/scripts/unixnu/payload.py"] + list(BASE.glob("UniXNU/out/**/unixnu/payload.py")):
+    if pl.is_file():
+        s = pl.read_text()
+        old_pl = "if spec.get('panic_screen') or spec.get('entry_probe_reset_delay'):"
+        new_pl = "if False and (spec.get('panic_screen') or spec.get('entry_probe_reset_delay')):"
+        if old_pl in s:
+            pl.write_text(s.replace(old_pl, new_pl, 1))
+            print(f"7. Skipped optional entry probe in {pl.relative_to(BASE)}")
