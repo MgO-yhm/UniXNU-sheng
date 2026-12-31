@@ -290,10 +290,22 @@ jobs:
           for name in clang llvm-lib llvm-rc llvm-nm llvm-objcopy lld-link; do
             ln -sf "$LLVM_DIR/bin/$name" "$TOOLCHAIN_DIR/$name"
           done
-          # Expose llvm-*/lld* (e.g. llvm-objcopy) on PATH without shadowing Xcode clang.
+          # Expose llvm-*/lld* on PATH without shadowing Xcode clang.
           for bin in "$LLVM_DIR"/bin/llvm-* "$LLVM_DIR"/bin/lld*; do
             [ -e "$bin" ] && ln -sf "$bin" "/usr/local/bin/$(basename "$bin")"
           done
+          # LLVM 19 llvm-objcopy lacks Mach-O --globalize-symbol; install prebuilt llvm-tools=22 from conda-forge.
+          echo "Installing llvm-tools=22 via micromamba for Mach-O llvm-objcopy..."
+          MAMBA_TMP="$(mktemp -d)"
+          curl -fsSL "https://micro.mamba.pm/api/micromamba/osx-64/latest" | tar -xj -C "$MAMBA_TMP" bin/micromamba
+          "$MAMBA_TMP/bin/micromamba" create -y -q -p "$HOME/llvm-conda" -c conda-forge llvm-tools=22
+          rm -rf "$MAMBA_TMP"
+          ln -sf "$HOME/llvm-conda/bin/llvm-objcopy" /usr/local/bin/llvm-objcopy
+          ln -sf "$HOME/llvm-conda/bin/llvm-objcopy" "$TOOLCHAIN_DIR/llvm-objcopy"
+          BREW_LLVM_PREFIX="$(brew --prefix llvm 2>/dev/null || echo /usr/local/opt/llvm)"
+          mkdir -p "$BREW_LLVM_PREFIX/bin"
+          ln -sf "$HOME/llvm-conda/bin/llvm-objcopy" "$BREW_LLVM_PREFIX/bin/llvm-objcopy"
+          /usr/local/bin/llvm-objcopy --version
           echo "CLANG_BIN=$TOOLCHAIN_DIR/" >> "$GITHUB_ENV"
           echo "NATIVE_METAL_DIR=$(pwd)/NativeMetal" >> "$GITHUB_ENV"
           echo "UNIXNU_NATIVEMETAL_DIR=$(pwd)/NativeMetal" >> "$GITHUB_ENV"
