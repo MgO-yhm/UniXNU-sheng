@@ -231,9 +231,15 @@ jobs:
           check_or_brew pkg-config pkgconf
           check_or_brew zstd zstd
           check_or_brew unifdef unifdef
-          check_or_brew bison bison
           check_or_brew dtc dtc
           check_or_brew mformat mtools
+
+          if ! brew --prefix bison >/dev/null 2>&1; then
+            echo "Installing bison (>=3.7) via brew..."
+            brew install bison
+          else
+            echo "Found brew bison: $(brew --prefix bison)"
+          fi
 
           if ! brew --prefix openssl@3 >/dev/null 2>&1; then
             echo "Installing openssl@3 via brew..."
