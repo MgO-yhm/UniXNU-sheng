@@ -290,6 +290,10 @@ jobs:
           for name in clang llvm-lib llvm-rc llvm-nm llvm-objcopy lld-link; do
             ln -sf "$LLVM_DIR/bin/$name" "$TOOLCHAIN_DIR/$name"
           done
+          # Expose llvm-*/lld* (e.g. llvm-objcopy) on PATH without shadowing Xcode clang.
+          for bin in "$LLVM_DIR"/bin/llvm-* "$LLVM_DIR"/bin/lld*; do
+            [ -e "$bin" ] && ln -sf "$bin" "/usr/local/bin/$(basename "$bin")"
+          done
           echo "CLANG_BIN=$TOOLCHAIN_DIR/" >> "$GITHUB_ENV"
           echo "NATIVE_METAL_DIR=$(pwd)/NativeMetal" >> "$GITHUB_ENV"
           echo "UNIXNU_NATIVEMETAL_DIR=$(pwd)/NativeMetal" >> "$GITHUB_ENV"
