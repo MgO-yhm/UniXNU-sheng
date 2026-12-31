@@ -213,11 +213,12 @@ boot.write_text(s.replace(old_switch, new_switch, 1))
 print("4. Patched UniXNULib -> android & fastboot actions")
 
 # 5. build-xnu-4k-baseline.sh: ensure -march=armv8.2-a so Xcode 26.3 defines __ARM_ARCH_8_2__ (OS_ATOMIC_USE_LLSC=0)
-bx = BASE / "UniXNU/scripts/build-xnu-4k-baseline.sh"
-if bx.is_file():
-    s = bx.read_text()
-    old_bx = 'EXTRA_CFLAGS="$EXTRA_CFLAGS -DXNU_BOOT_PROGRESS=$BOOT_PROGRESS"'
-    new_bx = 'EXTRA_CFLAGS="$EXTRA_CFLAGS -DXNU_BOOT_PROGRESS=$BOOT_PROGRESS -march=armv8.2-a"'
-    assert old_bx in s, "build-xnu-4k-baseline.sh EXTRA_CFLAGS line not found"
-    bx.write_text(s.replace(old_bx, new_bx, 1))
-    print("5. Patched build-xnu-4k-baseline.sh -> -march=armv8.2-a")
+bx_targets = [BASE / "UniXNU/scripts/build-xnu-4k-baseline.sh"] + list(BASE.glob("UniXNU/out/**/build-xnu-4k-baseline.sh"))
+for bx in bx_targets:
+    if bx.is_file():
+        s = bx.read_text()
+        old_bx = 'EXTRA_CFLAGS="$EXTRA_CFLAGS -DXNU_BOOT_PROGRESS=$BOOT_PROGRESS"'
+        new_bx = 'EXTRA_CFLAGS="$EXTRA_CFLAGS -DXNU_BOOT_PROGRESS=$BOOT_PROGRESS -march=armv8.2-a"'
+        if old_bx in s:
+            bx.write_text(s.replace(old_bx, new_bx, 1))
+            print(f"5. Patched {bx.relative_to(BASE)} -> -march=armv8.2-a")
