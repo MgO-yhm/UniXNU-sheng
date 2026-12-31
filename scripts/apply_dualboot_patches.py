@@ -12,17 +12,8 @@ assert old in s, "RootLayout.h wanted[] not found"
 rl.write_text(s.replace(old, new, 1))
 print("1. Patched ShengUfs/RootLayout.h -> macos")
 
-# 2. GopFramebuffer/NativeLegacyDisplay.cpp: fix OriginalLegacyStateRequest
-nld = BASE / "UniXNU/drivers/GopFramebuffer/NativeLegacyDisplay.cpp"
-if nld.is_file():
-    s = nld.read_text()
-    old = "OriginalLegacyStateRequest request={1,0,0,1,1,{}};"
-    new = "OriginalLegacyStateRequest request={0,1,0,1,1,{}};"
-    if old in s:
-        nld.write_text(s.replace(old, new, 1))
-        print("2. Patched NativeLegacyDisplay.cpp -> {0,1,0,1,1,{}}")
-    else:
-        print("2. NativeLegacyDisplay.cpp already patched or changed")
+# 2. GopFramebuffer/NativeLegacyDisplay.cpp: leave untouched so sheng_dpu9_frontend.py sha256 pin check passes
+print("2. Skipping NativeLegacyDisplay.cpp patch (sheng_dpu9_frontend.py enforces exact sha256 pin)")
 
 # 3. Ath12kWifi: unlock 5180..5865 MHz in scan() and find_bss() + UI_BSS_MAX=256
 cfg80211 = BASE / "device/drivers/Ath12kWifi/src/nw_cfg80211_control.c"
