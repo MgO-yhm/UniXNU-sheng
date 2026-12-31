@@ -234,18 +234,21 @@ jobs:
           check_or_brew dtc dtc
           check_or_brew mformat mtools
 
-          if ! brew --prefix bison >/dev/null 2>&1; then
+          BISON_PREFIX="$(brew --prefix bison 2>/dev/null || true)"
+          if [ -z "$BISON_PREFIX" ] || [ ! -x "$BISON_PREFIX/bin/bison" ]; then
             echo "Installing bison (>=3.7) via brew..."
             brew install bison
+            BISON_PREFIX="$(brew --prefix bison)"
           else
-            echo "Found brew bison: $(brew --prefix bison)"
+            echo "Found brew bison: $BISON_PREFIX/bin/bison"
           fi
 
-          if ! brew --prefix openssl@3 >/dev/null 2>&1; then
+          OPENSSL_PREFIX="$(brew --prefix openssl@3 2>/dev/null || true)"
+          if [ -z "$OPENSSL_PREFIX" ] || [ ! -d "$OPENSSL_PREFIX/lib" ]; then
             echo "Installing openssl@3 via brew..."
             brew install openssl@3
           else
-            echo "Found openssl@3: $(brew --prefix openssl@3)"
+            echo "Found openssl@3: $OPENSSL_PREFIX"
           fi
 
           if ! command -v glslangValidator >/dev/null 2>&1; then
