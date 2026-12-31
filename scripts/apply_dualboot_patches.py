@@ -211,3 +211,13 @@ new_switch = (
 assert old_switch in s, "Boot.c switch not found"
 boot.write_text(s.replace(old_switch, new_switch, 1))
 print("4. Patched UniXNULib -> android & fastboot actions")
+
+# 5. build-xnu-4k-baseline.sh: ensure -march=armv8.2-a so Xcode 26.3 defines __ARM_ARCH_8_2__ (OS_ATOMIC_USE_LLSC=0)
+bx = BASE / "UniXNU/scripts/build-xnu-4k-baseline.sh"
+if bx.is_file():
+    s = bx.read_text()
+    old_bx = 'EXTRA_CFLAGS="$EXTRA_CFLAGS -DXNU_BOOT_PROGRESS=$BOOT_PROGRESS"'
+    new_bx = 'EXTRA_CFLAGS="$EXTRA_CFLAGS -DXNU_BOOT_PROGRESS=$BOOT_PROGRESS -march=armv8.2-a"'
+    assert old_bx in s, "build-xnu-4k-baseline.sh EXTRA_CFLAGS line not found"
+    bx.write_text(s.replace(old_bx, new_bx, 1))
+    print("5. Patched build-xnu-4k-baseline.sh -> -march=armv8.2-a")
