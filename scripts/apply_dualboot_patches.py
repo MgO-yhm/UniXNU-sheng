@@ -212,13 +212,22 @@ assert old_switch in s, "Boot.c switch not found"
 boot.write_text(s.replace(old_switch, new_switch, 1))
 print("4. Patched UniXNULib -> android & fastboot actions")
 
-# 5. build-xnu-4k-baseline.sh: ensure -march=armv8.2-a so Xcode 26.3 defines __ARM_ARCH_8_2__ (OS_ATOMIC_USE_LLSC=0)
+# 5. build-xnu-4k-baseline.sh: ensure -mcpu=apple-a12 so Apple Clang (Xcode 26.3) defines __ARM_ARCH_8_2__ (OS_ATOMIC_USE_LLSC=0)
 bx_targets = [BASE / "UniXNU/scripts/build-xnu-4k-baseline.sh"] + list(BASE.glob("UniXNU/out/**/build-xnu-4k-baseline.sh"))
 for bx in bx_targets:
     if bx.is_file():
         s = bx.read_text()
         old_bx = 'EXTRA_CFLAGS="$EXTRA_CFLAGS -DXNU_BOOT_PROGRESS=$BOOT_PROGRESS"'
-        new_bx = 'EXTRA_CFLAGS="$EXTRA_CFLAGS -DXNU_BOOT_PROGRESS=$BOOT_PROGRESS -march=armv8.2-a"'
+        new_bx = 'EXTRA_CFLAGS="$EXTRA_CFLAGS -DXNU_BOOT_PROGRESS=$BOOT_PROGRESS -mcpu=apple-a12"'
         if old_bx in s:
             bx.write_text(s.replace(old_bx, new_bx, 1))
-            print(f"5. Patched {bx.relative_to(BASE)} -> -march=armv8.2-a")
+            print(f"5. Patched {bx.relative_to(BASE)} -> -mcpu=apple-a12")
+
+for md in BASE.glob("UniXNU/out/**/makedefs/MakeInc.def"):
+    if md.is_file():
+        s = md.read_text()
+        old_md = "MACHINE_FLAGS_ARM64_BCM2837 = -DARM64_BOARD_CONFIG_BCM2837\n"
+        new_md = "MACHINE_FLAGS_ARM64_BCM2837 = -DARM64_BOARD_CONFIG_BCM2837 -mcpu=apple-a12\n"
+        if old_md in s:
+            md.write_text(s.replace(old_md, new_md, 1))
+            print(f"5b. Patched {md.relative_to(BASE)} -> -mcpu=apple-a12")
