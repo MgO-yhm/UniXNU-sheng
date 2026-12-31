@@ -231,3 +231,21 @@ for md in BASE.glob("UniXNU/out/**/makedefs/MakeInc.def"):
         if old_md in s:
             md.write_text(s.replace(old_md, new_md, 1))
             print(f"5b. Patched {md.relative_to(BASE)} -> -mcpu=apple-a12")
+
+# 6. Xcode 26.3 (macos-15-intel) rejects -Wno-unnecessary-virtual-specifier under -Werror; swap for -Wno-unknown-warning-option
+w_count = 0
+for root_name in ("UniXNU", "device"):
+    root_dir = BASE / root_name
+    if not root_dir.is_dir():
+        continue
+    for p in root_dir.rglob("*"):
+        if ".git" in p.parts or not p.is_file() or p.suffix not in (".py", ".sh"):
+            continue
+        try:
+            txt = p.read_text()
+        except UnicodeDecodeError:
+            continue
+        if "-Wno-unnecessary-virtual-specifier" in txt:
+            p.write_text(txt.replace("-Wno-unnecessary-virtual-specifier", "-Wno-unknown-warning-option"))
+            w_count += 1
+print(f"6. Replaced -Wno-unnecessary-virtual-specifier in {w_count} scripts")
