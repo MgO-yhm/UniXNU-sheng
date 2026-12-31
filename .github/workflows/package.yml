@@ -244,11 +244,11 @@ jobs:
 
           if ! command -v glslangValidator >/dev/null 2>&1; then
             echo "Installing prebuilt glslangValidator..."
-            GLSL_TMP="$(mktemp -d)"
-            curl -fsSL "https://github.com/KhronosGroup/glslang/releases/download/16.7.0/glslang-16.7.0-macos-universal-release.tar.gz" | tar -xzf - -C "$GLSL_TMP"
-            find "$GLSL_TMP" -type f -name "glslangValidator" -exec cp {} /usr/local/bin/glslangValidator \;
-            chmod +x /usr/local/bin/glslangValidator
-            rm -rf "$GLSL_TMP"
+            curl -fsSL "https://github.com/KhronosGroup/glslang/releases/download/16.7.0/glslang-16.7.0-macos-universal-release.tar.gz" | tar -xzf - -C /usr/local
+            if [ ! -e /usr/local/bin/glslangValidator ] && [ -x /usr/local/bin/glslang ]; then
+              ln -sf /usr/local/bin/glslang /usr/local/bin/glslangValidator
+            fi
+            chmod +x /usr/local/bin/glslang /usr/local/bin/glslangValidator 2>/dev/null || true
           fi
 
           if ! command -v ipsw >/dev/null 2>&1; then
