@@ -210,26 +210,71 @@ jobs:
 
       - name: tools
         run: |
-          for pkg in dtc cmake mtools ninja bison pkgconf unifdef zstd openssl@3 glslang; do
-            brew list "$pkg" >/dev/null 2>&1 || brew install "$pkg"
-          done
+          export HOMEBREW_NO_AUTO_UPDATE=1
+          export HOMEBREW_NO_INSTALL_UPGRADE=1
+          export HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=1
+          mkdir -p /usr/local/bin
+
+          check_or_brew() {
+            local cmd="$1"
+            local pkg="$2"
+            if command -v "$cmd" >/dev/null 2>&1; then
+              echo "Found $cmd: $(command -v "$cmd")"
+            else
+              echo "Installing $pkg (for $cmd) via brew..."
+              brew install "$pkg"
+            fi
+          }
+
+          check_or_brew cmake cmake
+          check_or_brew ninja ninja
+          check_or_brew pkg-config pkgconf
+          check_or_brew zstd zstd
+          check_or_brew unifdef unifdef
+          check_or_brew bison bison
+          check_or_brew dtc dtc
+          check_or_brew mformat mtools
+
+          if ! brew --prefix openssl@3 >/dev/null 2>&1; then
+            echo "Installing openssl@3 via brew..."
+            brew install openssl@3
+          else
+            echo "Found openssl@3: $(brew --prefix openssl@3)"
+          fi
+
+          if ! command -v glslangValidator >/dev/null 2>&1; then
+            echo "Installing prebuilt glslangValidator..."
+            GLSL_TMP="$(mktemp -d)"
+            curl -fsSL "https://github.com/KhronosGroup/glslang/releases/download/16.7.0/glslang-16.7.0-macos-universal-release.tar.gz" | tar -xzf - -C "$GLSL_TMP"
+            find "$GLSL_TMP" -type f -name "glslangValidator" -exec cp {} /usr/local/bin/glslangValidator \;
+            chmod +x /usr/local/bin/glslangValidator
+            rm -rf "$GLSL_TMP"
+          fi
+
           if ! command -v ipsw >/dev/null 2>&1; then
-            mkdir -p /usr/local/bin
+            echo "Installing prebuilt ipsw..."
             curl -fsSL "https://github.com/blacktop/ipsw/releases/download/v3.1.764/ipsw_3.1.764_macOS_x86_64.tar.gz" | tar -xzf - -C /usr/local/bin ipsw
             chmod +x /usr/local/bin/ipsw
           fi
+
           if ! command -v rustup >/dev/null 2>&1 && [ ! -x "$HOME/.cargo/bin/rustup" ]; then
+            echo "Installing rustup..."
             curl -fsSL https://sh.rustup.rs | sh -s -- -y --default-toolchain none
           fi
+
           export PATH="$HOME/.cargo/bin:$PATH"
           LLVM_DIR="$(pwd)/llvm-prebuilt"
           mkdir -p "$LLVM_DIR"
+          echo "Downloading prebuilt LLVM 19.1.7..."
           curl -fsSL "https://github.com/llvm/llvm-project/releases/download/llvmorg-19.1.7/LLVM-19.1.7-macOS-X64.tar.xz" | tar -xJf - -C "$LLVM_DIR" --strip-components=1
-          BISON_PREFIX=$(brew --prefix bison)
+
+          BISON_PREFIX="$(brew --prefix bison 2>/dev/null || true)"
           # Keep prebuilt llvm OFF PATH so Xcode clang compiles XNU/macOS cleanly.
           {
             echo "$HOME/.cargo/bin"
-            echo "$BISON_PREFIX/bin"
+            if [ -n "$BISON_PREFIX" ] && [ -d "$BISON_PREFIX/bin" ]; then
+              echo "$BISON_PREFIX/bin"
+            fi
           } >> "$GITHUB_PATH"
           TOOLCHAIN_DIR="$(pwd)/uefi-toolchain"
           mkdir -p "$TOOLCHAIN_DIR"
