@@ -218,16 +218,16 @@ for bx in bx_targets:
     if bx.is_file():
         s = bx.read_text()
         old_bx = 'EXTRA_CFLAGS="$EXTRA_CFLAGS -DXNU_BOOT_PROGRESS=$BOOT_PROGRESS"'
-        new_bx = 'EXTRA_CFLAGS="$EXTRA_CFLAGS -DXNU_BOOT_PROGRESS=$BOOT_PROGRESS -mcpu=apple-a12"'
+        new_bx = 'EXTRA_CFLAGS="$EXTRA_CFLAGS -DXNU_BOOT_PROGRESS=$BOOT_PROGRESS -mcpu=apple-a12 -U__ARM_ARCH_8_2__ -D__ARM_ARCH_8_2__=1"'
         if old_bx in s:
             bx.write_text(s.replace(old_bx, new_bx, 1))
-            print(f"5. Patched {bx.relative_to(BASE)} -> -mcpu=apple-a12")
+            print(f"5. Patched {bx.relative_to(BASE)} -> -mcpu=apple-a12 -D__ARM_ARCH_8_2__=1")
 
 for md in BASE.glob("UniXNU/out/**/makedefs/MakeInc.def"):
     if md.is_file():
         s = md.read_text()
         old_md = "MACHINE_FLAGS_ARM64_BCM2837 = -DARM64_BOARD_CONFIG_BCM2837\n"
-        new_md = "MACHINE_FLAGS_ARM64_BCM2837 = -DARM64_BOARD_CONFIG_BCM2837 -mcpu=apple-a12\n"
+        new_md = "MACHINE_FLAGS_ARM64_BCM2837 = -DARM64_BOARD_CONFIG_BCM2837 -mcpu=apple-a12 -U__ARM_ARCH_8_2__ -D__ARM_ARCH_8_2__=1\n"
         if old_md in s:
             md.write_text(s.replace(old_md, new_md, 1))
             print(f"5b. Patched {md.relative_to(BASE)} -> -mcpu=apple-a12")
