@@ -304,7 +304,9 @@ jobs:
           ln -sf "$HOME/llvm-conda/bin/llvm-objcopy" "$TOOLCHAIN_DIR/llvm-objcopy"
           BREW_LLVM_PREFIX="$(brew --prefix llvm 2>/dev/null || echo /usr/local/opt/llvm)"
           mkdir -p "$BREW_LLVM_PREFIX/bin"
-          ln -sf "$HOME/llvm-conda/bin/llvm-objcopy" "$BREW_LLVM_PREFIX/bin/llvm-objcopy"
+          for bin in "$LLVM_DIR"/bin/* "$HOME/llvm-conda"/bin/*; do
+            [ -e "$bin" ] && ln -sf "$bin" "$BREW_LLVM_PREFIX/bin/$(basename "$bin")"
+          done
           /usr/local/bin/llvm-objcopy --version
           echo "CLANG_BIN=$TOOLCHAIN_DIR/" >> "$GITHUB_ENV"
           echo "NATIVE_METAL_DIR=$(pwd)/NativeMetal" >> "$GITHUB_ENV"
