@@ -100,12 +100,39 @@ cfg.write_text(s.replace(old_cfg, new_cfg, 1))
 
 boot = ulib / "Boot.c"
 s = boot.read_text()
-old_inc = "#include \"Internal.h\"\n"
-new_inc = "#include \"Internal.h\"\n#include \"ShengBootFlag.h\"\n"
-assert old_inc in s, "Boot.c include not found"
-s = s.replace(old_inc, new_inc, 1)
 
 spmi_helpers = """
+#define PIANO_BOOTFLAG_PPID            0x071u
+#define PIANO_BOOTFLAG_OFFSET          0x49u
+#define PIANO_BOOTFLAG_MAGIC           0xA0u
+#define PIANO_BOOTFLAG_MAGIC_MASK      0xF8u
+#define PIANO_BOOTFLAG_ONCE_ANDROID    0x01u
+#define PIANO_BOOTFLAG_ONCE_MACOS      0x02u
+#define PIANO_BOOTFLAG_DEFAULT_ANDROID 0x04u
+#define PIANO_BOOTFLAG_ONCE_MASK       0x03u
+#define PIANO_REQ_ONCE_ANDROID         1
+
+STATIC INTN piano_bootflag_ours (unsigned v) {
+  if (v == 0) return 1;
+  if ((v & PIANO_BOOTFLAG_MAGIC_MASK) != PIANO_BOOTFLAG_MAGIC) return 0;
+  return (v & PIANO_BOOTFLAG_ONCE_MASK) != PIANO_BOOTFLAG_ONCE_MASK;
+}
+STATIC unsigned piano_bootflag_encode (unsigned bits) {
+  bits &= PIANO_BOOTFLAG_ONCE_MASK | PIANO_BOOTFLAG_DEFAULT_ANDROID;
+  return bits ? (PIANO_BOOTFLAG_MAGIC | bits) : 0u;
+}
+STATIC INTN piano_bootflag_apply (unsigned old, int req, unsigned *out) {
+  unsigned bits;
+  if (!piano_bootflag_ours (old)) return -1;
+  bits = old ? (old & (PIANO_BOOTFLAG_ONCE_MASK | PIANO_BOOTFLAG_DEFAULT_ANDROID)) : 0u;
+  if (req == PIANO_REQ_ONCE_ANDROID)
+    bits = (bits & ~PIANO_BOOTFLAG_ONCE_MASK) | PIANO_BOOTFLAG_ONCE_ANDROID;
+  else
+    return -1;
+  *out = piano_bootflag_encode (bits);
+  return 0;
+}
+
 #define SHENG_SPMI_CORE   0x0C400000ULL
 #define SHENG_SPMI_CNFG   0x0C42D000ULL
 #define SHENG_SPMI_OBSV   0x0C440000ULL
